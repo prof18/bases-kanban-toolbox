@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.2
 
 - With Vim key bindings on, Esc in the card popup first returns the editor to normal mode. Press it again to close the popup.
 
