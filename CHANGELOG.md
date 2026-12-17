@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- With Vim key bindings on, Esc in the card popup first returns the editor to normal mode. Press it again to close the popup.
+
 ## 1.0.1
 
 - On mobile the card popup opens without the keyboard. Tap the note's text to edit it.

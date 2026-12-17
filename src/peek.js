@@ -61,6 +61,12 @@ export function createCardModal(Modal, setIcon, isMobile) {
         embed.showEditor({ x: event.clientX, y: event.clientY });
       });
     }
+    // With Vim key bindings, Esc first returns the editor to normal mode; the next Esc closes the popup.
+    onEscapeKey(event) {
+      const editor = this.embed?.editMode?.editor, vim = editor?.cm?.cm?.state?.vim;
+      if (vim && (vim.mode || 'normal') !== 'normal' && editor.hasFocus()) return;
+      super.onEscapeKey(event);
+    }
     onClose() {
       const embed = this.embed;
       this.embed = null;
