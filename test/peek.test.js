@@ -36,7 +36,7 @@ test('no popup without the note embed, for non-markdown cards, or after selectin
   assert.equal(peekTarget(click(), [view], app), null);
 });
 
-test('the popup loads an editable embed, saves pending edits on close and can open the note', async () => {
+function popup({ mobile = false } = {}) {
   const element = () => {
     const el = { classes: [], children: [], listeners: {}, text: null,
       addClass(name) { this.classes.push(name); }, createDiv(cls) { const child = element(); child.cls = cls; this.children.push(child); return child; },
@@ -47,15 +47,20 @@ test('the popup loads an editable embed, saves pending edits on close and can op
   };
   class Modal { constructor(app) { this.app = app; this.modalEl = element(); this.contentEl = element(); } open() { this.onOpen(); } close() { this.onClose(); } }
   const calls = [], opened = [];
-  const embed = { editMode: null, load() { calls.push('load'); }, loadFile: async () => { calls.push('loadFile'); }, showEditor() { calls.push('showEditor'); embed.editMode = {}; },
+  const embed = { editMode: null, load() { calls.push('load'); }, loadFile: async () => { calls.push('loadFile'); }, showEditor(point) { calls.push('showEditor'); embed.editMode = { point }; },
     destroyEditor(save) { calls.push('destroyEditor:' + save); }, unload() { calls.push('unload'); } };
   const app = { embedRegistry: { embedByExtension: { md: (options, file) => { calls.push('embed:' + file.path); assert.ok(options.containerEl); return embed; } } },
     workspace: { openLinkText: async (path, source, newLeaf) => { opened.push([path, newLeaf]); } } };
-  const CardModal = createCardModal(Modal, () => {});
+  return { CardModal: createCardModal(Modal, () => {}, mobile), app, embed, calls, opened };
+}
+const settled = () => new Promise(resolve => setTimeout(resolve, 0));
+
+test('the popup loads an editable embed, saves pending edits on close and can open the note', async () => {
+  const { CardModal, app, embed, calls, opened } = popup();
   const closed = [];
   const modal = new CardModal(app, { path: 'items/A.md' }, item => closed.push(item));
   modal.open();
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await settled();
   assert.equal(embed.editable, true);
   assert.deepEqual(calls, ['embed:items/A.md', 'load', 'loadFile', 'showEditor']);
   assert.ok(modal.modalEl.classes.includes('bkt-card-modal'));
@@ -68,4 +73,28 @@ test('the popup loads an editable embed, saves pending edits on close and can op
   const button = second.contentEl.children[0].children[0];
   button.listeners.click();
   assert.deepEqual(opened, [['items/B.md', false]]);
+});
+
+test('on mobile the popup opens without the editor, and tapping the note starts editing there', async () => {
+  const { CardModal, app, embed } = popup({ mobile: true });
+  const modal = new CardModal(app, { path: 'items/A.md' });
+  modal.open();
+  await settled();
+  assert.equal(embed.editMode, null, 'the editor would raise the keyboard');
+
+  const note = modal.contentEl.children[1];
+  const rendered = html => { const { body } = new DOMParser().parseFromString(html, 'text/html'); return body.querySelector('span') || body.firstElementChild; };
+  const tap = (overrides = {}) => note.listeners.click({ button: 0, defaultPrevented: false, clientX: 40, clientY: 300, target: rendered('<p>Text</p>'), ...overrides });
+  for (const html of ['<a class="internal-link">B</a>', '<div class="metadata-container"><span>todo</span></div>', '<audio controls></audio>', '<video controls></video>', '<img>', '<div class="clickable-icon"><span></span></div>', '<div class="interactive-child"><span></span></div>']) {
+    tap({ target: rendered(html) });
+    assert.equal(embed.editMode, null, html + ' keeps its own tap');
+  }
+  tap({ defaultPrevented: true });
+  assert.equal(embed.editMode, null, 'a tap Obsidian handled');
+
+  tap();
+  assert.deepEqual(embed.editMode.point, { x: 40, y: 300 });
+  const editing = embed.editMode;
+  tap({ clientY: 500 });
+  assert.equal(embed.editMode, editing, 'taps while editing belong to the editor');
 });

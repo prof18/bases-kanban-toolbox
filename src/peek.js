@@ -8,22 +8,28 @@ export function embedFactory(app) {
   const factory = app?.embedRegistry?.embedByExtension?.md;
   return typeof factory === 'function' ? factory : null;
 }
+// Same rule as native: a click that ends a text selection inside the element does nothing.
+function hasSelection(el) {
+  const selection = el.ownerDocument?.defaultView?.getSelection?.();
+  for (let i = 0; i < (selection?.rangeCount || 0); i++) {
+    const range = selection.getRangeAt(i);
+    if (!range.collapsed && (el.contains(range.startContainer) || el.contains(range.endContainer))) return true;
+  }
+  return false;
+}
 export function peekTarget(event, views, app) {
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return null;
   const target = event.target;
   if (!target?.closest || target.closest('a, input, textarea, [contenteditable="true"]')) return null;
   const context = cardContext(views, target);
   if (!context || context.entry.file?.extension !== 'md' || !embedFactory(app)) return null;
-  // Same rule as native: a click that ends a text selection inside the card does nothing.
-  const cardEl = target.closest('.bases-kanban-card'), selection = cardEl.ownerDocument?.defaultView?.getSelection?.();
-  for (let i = 0; i < (selection?.rangeCount || 0); i++) {
-    const range = selection.getRangeAt(i);
-    if (!range.collapsed && (cardEl.contains(range.startContainer) || cardEl.contains(range.endContainer))) return null;
-  }
-  return context;
+  return hasSelection(target.closest('.bases-kanban-card')) ? null : context;
 }
 
-export function createCardModal(Modal, setIcon) {
+// Parts of a rendered note that handle their own taps.
+const NOTE_CONTROLS = 'a, button, input, select, textarea, summary, audio, video, img, .clickable-icon, .interactive-child, [contenteditable="true"], .inline-title, .metadata-container, .collapse-indicator, .callout.is-collapsible > .callout-title';
+
+export function createCardModal(Modal, setIcon, isMobile) {
   return class CardModal extends Modal {
     constructor(app, file, onClosed = () => {}) { super(app); this.file = file; this.embed = null; this.onClosed = onClosed; }
     onOpen() {
@@ -42,8 +48,17 @@ export function createCardModal(Modal, setIcon) {
       const embed = this.embed = embedFactory(this.app)({ app: this.app, containerEl: host, state: {} }, this.file, '');
       embed.editable = true;
       embed.load();
-      void Promise.resolve(embed.loadFile()).then(() => {
-        if (this.embed === embed && typeof embed.showEditor === 'function') embed.showEditor();
+      const loaded = Promise.resolve(embed.loadFile());
+      if (typeof embed.showEditor !== 'function') return;
+      if (!isMobile) {
+        void loaded.then(() => { if (this.embed === embed) embed.showEditor(); });
+        return;
+      }
+      // showEditor always focuses, which raises the keyboard, so on mobile the
+      // note stays rendered until a tap starts editing at that point.
+      host.addEventListener('click', event => {
+        if (embed.editMode || event.defaultPrevented || event.target.closest(NOTE_CONTROLS) || hasSelection(host)) return;
+        embed.showEditor({ x: event.clientX, y: event.clientY });
       });
     }
     onClose() {

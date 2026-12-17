@@ -1,4 +1,4 @@
-import { Plugin, Modal, Notice, TFile, apiVersion, getFrontMatterInfo, parseYaml, setIcon } from 'obsidian';
+import { Plugin, Modal, Notice, Platform, TFile, apiVersion, getFrontMatterInfo, parseYaml, setIcon } from 'obsidian';
 import { MIN_VERSION, supported, contextFor, planOrder, dropSlot, applyOrder, reorder } from './order.js';
 import { CompactLayout, slotForRows, boundaryForRows } from './layout.js';
 import { CollapsedStore, ColumnCollapse } from './collapse.js';
@@ -29,8 +29,11 @@ export default class BasesKanbanToolbox extends Plugin {
       return;
     }
     this.buildModules();
-    this.CardModal = createCardModal(Modal, setIcon);
+    this.CardModal = createCardModal(Modal, setIcon, Platform.isMobile);
     this.registerEvent(this.app.vault.on('rename', (file, oldPath) => this.collapsedStore.rename(oldPath, file.path)));
+    // Links in the popup open behind it. Editing the note never fires this event,
+    // and a web link opened in Web Viewer reports no file.
+    this.registerEvent(this.app.workspace.on('file-open', file => { if (file) this.cardModal?.close(); }));
     this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
       const context = this.cardMenu;
       if (this.active && this.settings.features.moveToColumn && context?.entry.file === file) addMoveItems(menu, context, (error, view, moved) => {

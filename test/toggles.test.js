@@ -110,6 +110,19 @@ test('Move to column adds its item only while the feature is on', async () => {
   assert.equal(f.openMenu().items.length, 0);
 });
 
+test('following a link to a note closes the popup over it', async () => {
+  const f = await wired();
+  f.doc.listeners.click(f.click());
+  assert.notEqual(f.plugin.cardModal, null);
+  const opened = file => { for (const handler of f.app.workspace.handlers['file-open'] || []) handler(file); };
+  // Web Viewer opens a web link in a leaf without a file.
+  opened(null);
+  assert.notEqual(f.plugin.cardModal, null, 'a web link leaves the popup open');
+  // Obsidian reports the linked note once it has replaced the board.
+  opened({ path: 'items/B.md' });
+  assert.equal(f.plugin.cardModal, null);
+});
+
 test('popup and Move to column work with compact cards and fitted columns off', async () => {
   const f = await wired();
   await f.plugin.updateSettings(s => { s.features.compactCards = false; s.features.fitColumns = false; });

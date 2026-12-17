@@ -18,7 +18,7 @@ You can list properties under **Hide when empty**, for example `Reference, Due`.
 
 ### Card popup
 
-Clicking or tapping a card opens its note in a popup over the board instead of replacing the board in its tab. The popup shows the note's title, its editable properties and the live editor. Your edits save as usual, and any pending change is written when the popup closes. **Open note** opens it in the board's tab like the native click, and Back returns you to the board. Links inside a card and Cmd/Ctrl/Shift/Alt-clicks keep Obsidian's behaviour.
+Clicking or tapping a card opens its note in a popup over the board instead of replacing the board in its tab. The popup shows the note's title, its editable properties and the live editor. Your edits save as usual, and any pending change is written when the popup closes. On mobile the note opens without the keyboard; tap its text to edit. **Open note** opens it in the board's tab like the native click, and Back returns you to the board. Following a link to a note also closes the popup; web links leave it open. Links inside a card and Cmd/Ctrl/Shift/Alt-clicks keep Obsidian's behaviour.
 
 ### Move to column
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- On mobile the card popup opens without the keyboard. Tap the note's text to edit it.
+- On phones the card popup no longer opens behind the status bar.
+- Following a link to a note in the card popup closes the popup, so the note is visible.
+
 ## 1.0.0
 
 - First public release.

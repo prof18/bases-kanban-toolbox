@@ -25,6 +25,7 @@ export class Modal {
   open() { this.onOpen(); }
   close() { this.onClose(); }
 }
+export const Platform = { isMobile: false };
 export const notices = [];
 export class Notice { constructor(message) { notices.push(message); } }
 export class TFile { constructor(filePath) { this.path = filePath; this.parent = { path: 'items' }; this.extension = 'md'; } }
